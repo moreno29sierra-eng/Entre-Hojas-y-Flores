@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Entre Hojas y Flores</title>
+  <meta name="description" content="Floristería online Entre Hojas y Flores — Arreglos que hablan el lenguaje del alma."/>
+
+  <style>
+    :root{
+      /* 🌿 Paleta personalizada */
+      --bg:#ffffff;
+      --panel:#f8f8f8;
+      --card:#ffffff;
+      --text:#222222;
+      --muted:#5b5b5b;
+      --accent:#6ab48e;      /* Verde esmeralda soft */
+      --ok:#6ab48e;
+      --warn:#e46a82;        /* Rosado blush */
+      --info:#6ab48e;
+      --border:#e0e0e0;
+    }
+
+    *{box-sizing:border-box}
+    body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px;text-align:center}
+    header{background:var(--panel);padding:16px;border-radius:12px;margin-bottom:20px}
+    h1{margin:0 0 8px;color:var(--accent);font-family:"Playfair Display",serif;font-size:2rem}
+    p{margin:4px 0 0;color:var(--muted)}
+    .filtros{margin-top:10px}
+    select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+    #productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:20px}
+    .producto{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+    .producto img{width:100%;height:260px;object-fit:cover;border-radius:8px;background:#fafafa}
+    .producto h3{margin:10px 0 6px;color:var(--accent)}
+    .button{background:var(--ok);border:none;color:#fff;padding:10px;border-radius:8px;cursor:pointer;transition:background 0.3s}
+    .button:hover{background:#58a77a}
+    .carrito{background:var(--panel);padding:18px;border-radius:12px;margin-top:26px;text-align:left;max-width:600px;margin-inline:auto}
+    #lista-carrito{list-style:none;padding:0;margin:10px 0 0}
+    #lista-carrito li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+    .qty{display:flex;align-items:center;gap:6px}
+    .qty button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:6px;padding:4px 8px;cursor:pointer}
+    .remove{background:var(--warn);color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+    .totales p{margin:6px 0}.totales .total{font-size:18px;color:var(--accent)}
+    .acciones{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+    .vaciar{background:var(--warn);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .finalizar{background:var(--info);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .pago{margin-top:16px;background:var(--card);padding:12px;border-radius:10px}
+    .hint{background:#fff0f3;border:1px dashed var(--warn);padding:10px;border-radius:8px;color:var(--muted);text-align:center}
+  </style>
+</head>
+
+<body>
+  <header role="banner">
+    <h1>Entre Hojas y Flores</h1>
+    <p>“Arreglos que hablan el lenguaje del alma.”</p>
+
+    <div class="filtros" role="region" aria-label="Filtros">
+      <label for="categoria">Filtrar por categoría:</label>
+      <select id="categoria" name="categoria" aria-label="Filtrar por categoría">
+        <option value="todos">Todos</option>
+        <option value="Ramos">Ramos</option>
+        <option value="Flores individuales">Flores individuales</option>
+        <option value="Arreglos">Arreglos</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="productos" aria-live="polite" aria-busy="false"></section>
+
+    <section class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <p><strong>Productos en carrito: <span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>💳 Método de pago</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none;"></div>
+        <p class="hint">⚠️ Para pruebas: usa PayPal sandbox con tu Client ID de pruebas.</p>
+      </div>
+    </section>
+
+    <div id="hints-vacios" class="hint" style="margin-top:16px;display:none"></div>
+  </main>
+
+  <!-- SDK PayPal (sandbox) -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=COP&components=buttons,funding-eligibility"></script>
+
+  <script>
+    const MONEDA = 'COP';
+    const LOCALE = 'es-CO';
+    const TAX_RATE = 0.00;
+    const DESCUENTO = 0.00;
+
+    const productos = [
+      { id: 1, nombre: "Rosas rojas", precio: 350000, categoria: "Ramos", img: "https://i.pinimg.com/1200x/0f/3d/93/0f3d93afd0e308bedfd28011f950458d.jpg" },
+      { id: 2, nombre: "Girasoles", precio: 200000, categoria: "Ramos", img: "https://i.pinimg.com/1200x/93/ac/95/93ac95f41ac46338bec98055e93e1d85.jpg" },
+      { id: 3, nombre: "Tulipanes", precio: 280000, categoria: "Ramos", img: "https://i.pinimg.com/736x/c6/e7/7d/c6e77d65f1318d6626f1325b7ce2776a.jpg" },
+      { id: 4, nombre: "Lirios", precio: 90000, categoria: "Flores individuales", img: "https://i.pinimg.com/1200x/b9/58/f2/b958f20c990dda5263772083f7fb7405.jpg" },
+      { id: 5, nombre: "Arreglos mixtos", precio: 220000, categoria: "Arreglos", img: "https://i.pinimg.com/736x/ca/a3/1a/caa31a5d88da6ebe66fe9928d5059479.jpg" }
+    ];
+
+    let carrito = new Map();
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista: document.getElementById('lista-carrito'),
+      subtotal: document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      descuento: document.getElementById('descuento-text'),
+      total: document.getElementById('total-text'),
+      cantidad: document.getElementById('cantidad-carrito'),
+      select: document.getElementById('categoria'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal: document.getElementById('btn-finalizar'),
+      paypal: document.getElementById('paypal-button-container'),
+      hints: document.getElementById('hints-vacios')
+    };
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    function renderProductos(lista){
+      el.contProds.innerHTML = '';
+      if (!lista.length){
+        el.hints.style.display = 'block';
+        el.hints.innerHTML = '🌷 No hay productos para mostrar.';
+        return;
+      } else el.hints.style.display = 'none';
+
+      lista.forEach(p=>{
+        const card = document.createElement('article');
+        card.className = 'producto';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>Precio: <strong>${money.format(p.precio)}</strong></p>
+          <button class="button" data-add="${p.id}">Agregar al carrito</button>
+        `;
+        const img = card.querySelector('img');
+        img.onerror = ()=> img.src='https://via.placeholder.com/400x600?text=Sin+imagen';
+        el.contProds.appendChild(card);
+      });
+    }
+
+    function filtrar(){
+      const sel = el.select.value;
+      const data = sel === 'todos' ? productos : productos.filter(p => p.categoria === sel);
+      renderProductos(data);
+      localStorage.setItem('filtro_categoria', sel);
+    }
+
+    function persist(){ localStorage.setItem('carrito', JSON.stringify(Array.from(carrito.entries()))); }
+    function load(){
+      const data = localStorage.getItem('carrito');
+      if (data){ carrito = new Map(JSON.parse(data)); }
+    }
+
+    function totales(){
+      const subtotal = [...carrito.values()].reduce((a,i)=> a + i.precio * i.cantidad, 0);
+      const desc = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - desc;
+      const impuestos = +(base * TAX_RATE).toFixed(2);
+      const total = +(base + impuestos).toFixed(2);
+      const cantidad = [...carrito.values()].reduce((a,i)=> a + i.cantidad, 0);
+      return { subtotal, descuento: desc, impuestos, total, cantidad };
+    }
+
+    function pintarCarrito(){
+      el.lista.innerHTML = '';
+      carrito.forEach(it=>{
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>
+          <div class="qty">
+            <button data-dec="${it.id}">−</button>
+            <span>${it.cantidad}</span>
+            <button data-inc="${it.id}">+</button>
+            <button class="remove" data-del="${it.id}">❌</button>
+          </div>`;
+        el.lista.appendChild(li);
+      });
+      const {subtotal,descuento,impuestos,total,cantidad} = totales();
+      el.subtotal.textContent = money.format(subtotal);
+      el.descuento.textContent = money.format(descuento);
+      el.impuestos.textContent = money.format(impuestos);
+      el.total.textContent = money.format(total);
+      el.cantidad.textContent = cantidad;
+      el.paypal.style.display = total > 0 ? 'block' : 'none';
+      renderPayPal(total);
+    }
+
+    function add(id){
+      const p = productos.find(x=> x.id === id);
+      if(!p) return;
+      const it = carrito.get(id);
+      if (it) it.cantidad++; else carrito.set(id, {...p, cantidad:1});
+      persist(); pintarCarrito();
+    }
+    function dec(id){ const it = carrito.get(id); if(!it) return; it.cantidad--; if(it.cantidad<=0) carrito.delete(id); persist(); pintarCarrito(); }
+    function del(id){ carrito.delete(id); persist(); pintarCarrito(); }
+
+    let paypalRenderedTotal = null;
+    function renderPayPal(total){
+      if(!window.paypal) return;
+      if(total <= 0){ paypalRenderedTotal=null; el.paypal.innerHTML=''; return; }
+      if(paypalRenderedTotal === total && el.paypal.childElementCount > 0) return;
+
+      paypalRenderedTotal = total;
+      el.paypal.innerHTML = '';
+      paypal.Buttons({
+        style:{layout:'vertical'},
+        createOrder:(data,actions)=>actions.order.create({
+          purchase_units:[{ amount:{ value: total.toFixed(2), currency_code: MONEDA } }]
+        }),
+        onApprove:(data,actions)=>actions.order.capture().then(d=>{
+          alert(`¡Gracias ${d?.payer?.name?.given_name || 'cliente'}! Pago aprobado.`);
+          carrito.clear(); persist(); pintarCarrito();
+        })
+      }).render('#paypal-button-container');
+    }
+
+    document.addEventListener('click', e=>{
+      const addBtn=e.target.closest('[data-add]'); if(addBtn) add(+addBtn.dataset.add);
+      const incBtn=e.target.closest('[data-inc]'); if(incBtn) add(+incBtn.dataset.inc);
+      const decBtn=e.target.closest('[data-dec]'); if(decBtn) dec(+decBtn.dataset.dec);
+      const delBtn=e.target.closest('[data-del]'); if(delBtn) del(+delBtn.dataset.del);
+    });
+
+    el.select.addEventListener('change', filtrar);
+    el.btnVaciar.addEventListener('click', ()=>{ if(confirm('¿Vaciar carrito?')){ carrito.clear(); persist(); pintarCarrito(); }});
+    el.btnFinal.addEventListener('click', ()=>{ if(carrito.size===0) return alert('Carrito vacío.'); alert('Pedido confirmado (simulado).'); carrito.clear(); persist(); pintarCarrito(); });
+
+    (function init(){
+      const f = localStorage.getItem('filtro_categoria');
+      if(f) el.select.value = f;
+      filtrar();
+      load();
+      pintarCarrito();
+    })();
+  </script>
+</body>
+</html>
